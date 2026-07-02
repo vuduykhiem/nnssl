@@ -94,3 +94,17 @@ class EffSparkMAETrainerBoneCT(EffSparkMAETrainer):
             self.optimizer.step()
         return {"loss": l.detach().cpu().numpy()}
     
+    def validation_step(self, batch:dict) -> dict:
+        with torch.no_grad():
+            data = batch["data"].to(self.device, non_blocking=True)  # (B, 1, X, Y, Z) raw HU
+            enc_input = self._to_window(data) # (B, 2, X, Y, Z) bone + soft-tissue windows
+            target = self._to_norm_hu(data)  # (B, 1, X, Y, Z) clip + per-sample z-score
+            mask = self.mask_creation(self.batch_size, self.config_plan.patch_size,
+                                  self.mask_percentage).to(self.device, non_blocking=True)
+            spark_utils._cur_active = mask
+
+            with autocast(self.device.type, enabled=True) if self.device.type == "cuda" else dummy_context():
+                output = self.network(enc_input)
+                l = self.loss(prediction=output, groundtruth=target, mask=mask)
+            return {"loss": l.detach().cpu().numpy()}
+
