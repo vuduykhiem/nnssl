@@ -23,6 +23,7 @@ class EffSparkMAETrainerBoneCT(EffSparkMAETrainer):
         super().__init__(plan, configuration_name, fold, pretrain_json, device)
         self.num_input_channels  = 2      # bone + soft-tissue windows
         self.num_output_channels = 1      # single HU reconstruction
+        self.num_epochs = 250
 
     # Override the get_plain_dataloaders
     def get_plain_dataloaders(self, initial_patch_size):
